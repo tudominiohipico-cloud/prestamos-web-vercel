@@ -76,6 +76,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Cliente no encontrado" }, { status: 404 });
     }
 
+    // === Generar número de contrato correlativo global ===
+    // Incrementar el contador atómicamente
+    await query("UPDATE contract_counter SET last_number = last_number + 1 WHERE id = 1");
+    const counterRes = await query("SELECT last_number FROM contract_counter WHERE id = 1");
+    const numeroContrato = String(counterRes.rows[0].last_number).padStart(6, "0");
+    const contractNumber = `PST-${numeroContrato}`;
+
     // Crear el préstamo gota a gota
     const res = await query(
       `INSERT INTO loans (
@@ -87,7 +94,7 @@ export async function POST(req: NextRequest) {
       RETURNING id`,
       [
         clientId,
-        sanitize(body.contract_number || `GOTA-${Date.now()}`).slice(0, 50),
+        contractNumber,  // <-- generado automáticamente
         montoPrestado,
         Number(body.interest_rate || 0),
         moneda,
@@ -123,8 +130,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       loan_id: loanId,
+      contract_number: contractNumber,
       fecha_fin: fechaFin,
-      message: `Préstamo gota a gota creado. Cuota diaria: ${cuotaDiaria}. Termina: ${fechaFin}`,
+      message: `Préstamo creado. Contrato: ${contractNumber}. Cuota diaria: ${cuotaDiaria}. Termina: ${fechaFin}`,
     });
   } catch (e: any) {
     console.error("[gota POST] error:", e);

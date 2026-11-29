@@ -116,8 +116,9 @@ export async function GET(req: NextRequest) {
               </div>
 
               <div class="field">
-                <label for="contract_number">Número de contrato (opcional)</label>
-                <input type="text" id="contract_number" placeholder="Se genera solo si lo dejas vacío">
+                <label for="contract_number" style="color:#888;">Número de contrato</label>
+                <input type="text" id="contract_number" value="Se genera automáticamente" disabled style="background:#f1ede4;color:#888;">
+                <p style="font-size:11px;color:#888;margin-top:4px;">El sistema lo genera solo (correlativo global: PST-000001, PST-000002...)</p>
               </div>
               <div class="form-actions">
                 <button type="button" class="btn btn-sm" style="background:#f1ede4" onclick="closeModal()">Cancelar</button>
@@ -207,13 +208,13 @@ export async function GET(req: NextRequest) {
           cobrar_domingo: document.getElementById('cobrar_domingo').checked,
           cobrar_mora: document.getElementById('cobrar_mora').checked,
           tipo_interes_recargo: document.getElementById('tipo_interes_recargo').value,
-          contract_number: document.getElementById('contract_number').value.trim(),
+          // contract_number ya no se envía, lo genera el backend
         };
         if (!data.client_id) { showAlert('modalAlert', 'Selecciona un cliente'); return; }
         try {
           const r = await api('/api/loans/gota', 'POST', data);
           closeModal();
-          showAlert('Préstamo creado. Termina: ' + r.fecha_fin, 'success');
+          showAlert('Préstamo creado. Contrato: ' + r.contract_number + '. Termina: ' + r.fecha_fin, 'success');
           loadLoans();
         } catch (err) { showAlert('modalAlert', err.message); }
       });

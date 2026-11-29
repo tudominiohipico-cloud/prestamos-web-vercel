@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { requireRole } from "@/lib/guard";
-import { sanitize, getIp } from "@/lib/auth";
+import { sanitize, getIp, hashPassword } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import crypto from "crypto";
 
@@ -11,12 +11,12 @@ export async function GET(req: NextRequest) {
   if (user instanceof NextResponse) return user;
   try {
     const res = await query(`
-      SELECT id, name, email, phone, cedula, direccion,
-             ref_personal_nombre, ref_personal_tel,
-             ref_familiar_nombre, ref_familiar_tel,
-             lugar_trabajo, ingreso_mensual, qr_token,
-             created_at
-      FROM clients ORDER BY id DESC
+      SELECT c.id, c.name, c.email, c.phone, c.cedula, c.direccion,
+             c.ref_personal_nombre, c.ref_personal_tel,
+             c.ref_familiar_nombre, c.ref_familiar_tel,
+             c.lugar_trabajo, c.ingreso_mensual, c.qr_token, c.user_id,
+             c.created_at
+      FROM clients c ORDER BY c.id DESC
     `);
     return NextResponse.json(res.rows);
   } catch (e: any) {
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// POST /api/clients - Crear cliente (con ficha completa)
+// POST /api/clients - Crear cliente (con ficha completa + usuario automático)
 export async function POST(req: NextRequest) {
   const user = requireRole(req, ["owner", "admin", "collector"]);
   if (user instanceof NextResponse) return user;
@@ -47,34 +47,68 @@ export async function POST(req: NextRequest) {
   if (name.length < 2) {
     return NextResponse.json({ error: "Nombre muy corto" }, { status: 422 });
   }
+  if (!cedula) {
+    return NextResponse.json({ error: "Cédula requerida (se usa como usuario del cliente)" }, { status: 422 });
+  }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "Email inválido" }, { status: 422 });
   }
 
   // Generar QR token único
   const qrToken = crypto.randomBytes(16).toString("hex");
+  // Username del cliente = cédula sin guiones ni espacios, en minúscula
+  const clienteUsername = cedula.replace(/[-\s.]/g, "").toLowerCase();
+  // Password inicial = cédula tal cual (la puede cambiar después)
+  const clientePassword = cedula;
 
   try {
+    // 1. Crear el usuario del cliente en tabla users
+    const hash = await hashPassword(clientePassword);
+    const userRes = await query(
+      `INSERT INTO users (username, password_hash, role, email)
+       VALUES ($1, $2, 'client', $3)
+       ON CONFLICT (username) DO UPDATE SET password_hash = $2
+       RETURNING id`,
+      [clienteUsername, hash, email || null]
+    );
+    const clienteUserId = userRes.rows[0].id;
+
+    // 2. Crear el cliente en tabla clients, vinculado al user
     const res = await query(
       `INSERT INTO clients (
         name, email, phone, cedula, direccion,
         ref_personal_nombre, ref_personal_tel,
         ref_familiar_nombre, ref_familiar_tel,
-        lugar_trabajo, ingreso_mensual, qr_token
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-      RETURNING id, name, email, phone, qr_token`,
+        lugar_trabajo, ingreso_mensual, qr_token, user_id
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+      RETURNING id, name, email, phone, qr_token, cedula`,
       [name, email || null, phone || null, cedula || null, direccion || null,
        refPersonalNombre || null, refPersonalTel || null,
        refFamiliarNombre || null, refFamiliarTel || null,
-       lugarTrabajo || null, ingresoMensual, qrToken]
+       lugarTrabajo || null, ingresoMensual, qrToken, clienteUserId]
     );
+    const clientId = res.rows[0].id;
+
+    // 3. Actualizar el user con el client_id
+    await query("UPDATE users SET client_id = $1 WHERE id = $2", [clientId, clienteUserId]);
+
     await logAudit({
       userId: user.id, action: "create_client", entity: "client",
-      entityId: res.rows[0].id, ip: getIp(req),
-      details: { name, cedula, phone },
+      entityId: clientId, ip: getIp(req),
+      details: {
+        name, cedula, phone,
+        cliente_username: clienteUsername,
+        cliente_password_inicial: "(igual a la cédula)",
+      },
     });
-    return NextResponse.json(res.rows[0]);
+
+    return NextResponse.json({
+      ...res.rows[0],
+      cliente_username: clienteUsername,
+      cliente_password_inicial: clientePassword,
+      message: `Cliente creado. Su usuario es "${clienteUsername}" y su clave inicial es su cédula (${clientePassword}). Debe cambiarla al entrar.`,
+    });
   } catch (e: any) {
-    return NextResponse.json({ error: "Error del servidor" }, { status: 500 });
+    return NextResponse.json({ error: "Error del servidor: " + e.message }, { status: 500 });
   }
 }

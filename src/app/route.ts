@@ -5,7 +5,8 @@ import type { NextRequest } from "next/server";
 
 // Ruta raíz /: detecta qué usuario es y lo redirige a su panel
 // - Si tiene cookie de admin (super admin) → /admin/dashboard
-// - Si tiene cookie de user normal → /dashboard
+// - Si es cliente (role='client') → /mi-cuenta
+// - Si es usuario normal (dueño/cobrador) → /dashboard
 // - Si no tiene cookie → /login-simple
 export async function GET(req: NextRequest) {
   // Verificar si es super admin
@@ -13,9 +14,12 @@ export async function GET(req: NextRequest) {
   if (admin) {
     return NextResponse.redirect(new URL("/admin/dashboard", req.url));
   }
-  // Verificar si es usuario normal (dueño de casa, cobrador, cliente)
+  // Verificar si es usuario normal
   const user = getUserFromRequest(req);
   if (user) {
+    if (user.role === "client") {
+      return NextResponse.redirect(new URL("/mi-cuenta", req.url));
+    }
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
   // No logueado → login unificado

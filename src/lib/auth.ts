@@ -9,7 +9,7 @@ const JWT_EXPIRES_IN = "8h";
 export interface AuthUser {
   id: number;
   username: string;
-  role: "owner" | "admin" | "collector";
+  role: "owner" | "admin" | "collector" | "client";
 }
 
 // ===== Hashear contraseña (bcrypt) =====

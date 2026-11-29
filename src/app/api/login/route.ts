@@ -95,11 +95,18 @@ export async function POST(req: NextRequest) {
     }
     const token = signToken({ id: user.id, username: user.username, role: user.role });
     await logAudit({ userId: user.id, action: "login_success", entity: "user", ip });
+
+    // Decidir redirect según el rol
+    let redirect = "/dashboard";
+    if (user.role === "client") {
+      redirect = "/mi-cuenta";
+    }
+
     const res2 = NextResponse.json({
       user: { id: user.id, username: user.username, role: user.role },
       token,
       user_type: "user",
-      redirect: "/dashboard",
+      redirect: redirect,
     });
     setAuthCookie(res2, token);
     return res2;
