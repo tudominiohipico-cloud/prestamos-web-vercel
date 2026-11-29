@@ -112,7 +112,61 @@ export async function GET(req: NextRequest) {
           </table>
         </div>
       </div>
+
+      <!-- Zona peligrosa -->
+      <div class="panel" style="border:2px solid #c62828;">
+        <div class="panel-header" style="background:#ffebee;">
+          <h2 style="color:#c62828;">⚠️ Zona peligrosa</h2>
+        </div>
+        <div class="panel-body">
+          <p style="color:#c62828; font-weight:600; margin-bottom:14px;">
+            El botón siguiente borra TODOS los datos del sistema (clientes, préstamos, pagos, casas, etc.).
+            Solo queda tu usuario <code>bolivar</code> con tu clave <code>liam1414</code>.
+            Esta acción NO se puede deshacer.
+          </p>
+          <button class="btn btn-danger" onclick="openResetModal()">🗑️ Resetear sistema a cero</button>
+        </div>
+      </div>
     </main>
+  </div>
+
+  <!-- Modal reset sistema -->
+  <div class="modal-overlay" id="resetModal">
+    <div class="modal" style="max-width:500px;">
+      <div class="modal-header" style="background:#c62828;color:white;">
+        <h3 style="color:white;">⚠️ Resetear sistema</h3>
+        <button class="modal-close" onclick="closeResetModal()" style="color:white;">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="resetAlert" class="alert"></div>
+        <div style="background:#ffebee; padding:14px; border-radius:8px; margin-bottom:16px; border:1px solid #ffcdd2;">
+          <strong style="color:#c62828;">⚠️ ATENCIÓN:</strong>
+          <p style="margin-top:8px; color:#c62828;">
+            Vas a borrar TODOS los datos del sistema:
+          </p>
+          <ul style="margin-top:8px; color:#c62828; padding-left:20px;">
+            <li>Todos los clientes</li>
+            <li>Todos los préstamos</li>
+            <li>Todos los pagos</li>
+            <li>Todos los motorizados</li>
+            <li>Todas las casas de empeño</li>
+            <li>Todas las notificaciones</li>
+            <li>Todo el historial de auditoría</li>
+          </ul>
+          <p style="margin-top:10px; color:#c62828; font-weight:600;">
+            Solo queda tu usuario <code>bolivar</code> con tu clave <code>liam1414</code>.
+          </p>
+        </div>
+        <p style="margin-bottom:10px; font-weight:600;">Para confirmar, escribe: <code>BORRAR TODO</code></p>
+        <div class="field">
+          <input type="text" id="resetConfirm" placeholder="Escribe BORRAR TODO" style="border-color:#c62828;">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-sm" style="background:#f1ede4" onclick="closeResetModal()">Cancelar</button>
+          <button type="button" class="btn btn-danger btn-sm" id="resetBtn" onclick="doReset()" disabled>🗑️ Sí, borrar todo</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Modal nueva casa -->
@@ -245,6 +299,53 @@ export async function GET(req: NextRequest) {
         showAlert('modalAlert', err.message);
       }
     });
+
+    // === Reset sistema ===
+    function openResetModal() {
+      document.getElementById('resetConfirm').value = '';
+      document.getElementById('resetBtn').disabled = true;
+      document.getElementById('resetAlert').style.display = 'none';
+      document.getElementById('resetModal').classList.add('show');
+    }
+    function closeResetModal() { document.getElementById('resetModal').classList.remove('show'); }
+
+    document.getElementById('resetConfirm').addEventListener('input', function(e) {
+      document.getElementById('resetBtn').disabled = (e.target.value !== 'BORRAR TODO');
+    });
+
+    async function doReset() {
+      const btn = document.getElementById('resetBtn');
+      btn.disabled = true;
+      btn.innerHTML = '⏳ Borrando...';
+      try {
+        const res = await fetch('/api/admin/reset-system', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ confirm: 'BORRAR TODO' }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById('resetAlert').textContent = data.error || 'Error';
+          document.getElementById('resetAlert').className = 'alert alert-error';
+          document.getElementById('resetAlert').style.display = 'block';
+          btn.disabled = false;
+          btn.innerHTML = '🗑️ Sí, borrar todo';
+          return;
+        }
+        document.getElementById('resetAlert').textContent = data.message + ' Redirigiendo al login...';
+        document.getElementById('resetAlert').className = 'alert alert-success';
+        document.getElementById('resetAlert').style.display = 'block';
+        setTimeout(function() {
+          window.location.href = '/login-simple';
+        }, 2500);
+      } catch (err) {
+        document.getElementById('resetAlert').textContent = 'Error: ' + err.message;
+        document.getElementById('resetAlert').className = 'alert alert-error';
+        document.getElementById('resetAlert').style.display = 'block';
+        btn.disabled = false;
+        btn.innerHTML = '🗑️ Sí, borrar todo';
+      }
+    }
 
     loadHouses();
   </script>
