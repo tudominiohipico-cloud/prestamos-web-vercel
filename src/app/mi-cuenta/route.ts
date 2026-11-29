@@ -72,6 +72,8 @@ export async function GET(req: NextRequest) {
       <p>Aquí ves tus préstamos, cuánto debes y tu QR para pagar</p>
     </div>
 
+    <div id="vencimientoBanner" style="display:none; padding:16px; border-radius:8px; margin-bottom:20px; font-weight:600;"></div>
+
     <div class="stats-grid">
       <div class="stat-card" style="border-left-color:#c62828;">
         <div class="stat-label">Total debes</div>
@@ -137,18 +139,58 @@ export async function GET(req: NextRequest) {
       const body = document.getElementById('prestamosBody');
       body.innerHTML = '<tr><td colspan="8" class="empty-state">Cargando...</td></tr>';
       try {
-        // Llamar a /api/mi-cuenta para obtener los préstamos del cliente
         const res = await fetch('/api/mi-cuenta', { credentials: 'include' });
         if (!res.ok) { body.innerHTML = '<tr><td colspan="8" class="empty-state">Error al cargar</td></tr>'; return; }
         const data = await res.json();
         if (!data.prestamos || data.prestamos.length === 0) {
           body.innerHTML = '<tr><td colspan="8" class="empty-state">No tienes préstamos activos.</td></tr>';
         } else {
-          body.innerHTML = data.prestamos.map(p => '<tr><td><strong>' + esc(p.contract_number) + '</strong></td><td>' + fmtBs(p.amount) + '</td><td>' + fmtBs(p.total_a_cobrar) + '</td><td>' + fmtBs(p.total_pagado) + '</td><td><strong>' + fmtBs(p.saldo) + '</strong></td><td>' + fmtBs(p.cuota_diaria) + '</td><td>' + esc(p.fecha_fin) + '</td><td><span class="badge badge-active">' + esc(p.status) + '</span></td></tr>').join('');
+          body.innerHTML = data.prestamos.map(p => {
+            let venceLabel = '';
+            if (p.dias_para_vencer !== null) {
+              if (p.estado_vencimiento === 'vencido') venceLabel = ' <span style="color:#c62828;">⚠️ VENCIDO</span>';
+              else if (p.estado_vencimiento === 'hoy') venceLabel = ' <span style="color:#c62828;">⚠️ VENCE HOY</span>';
+              else if (p.estado_vencimiento === 'manana') venceLabel = ' <span style="color:#ff9800;">⚠️ Vence mañana</span>';
+              else if (p.estado_vencimiento === 'proximo') venceLabel = ' <span style="color:#ff9800;">⚠️ Vence en ' + p.dias_para_vencer + ' días</span>';
+            }
+            return '<tr><td><strong>' + esc(p.contract_number) + '</strong></td><td>' + fmtBs(p.amount) + '</td><td>' + fmtBs(p.total_a_cobrar) + '</td><td>' + fmtBs(p.total_pagado) + '</td><td><strong>' + fmtBs(p.saldo) + '</strong></td><td>' + fmtBs(p.cuota_diaria) + '</td><td>' + esc(p.fecha_fin) + venceLabel + '</td><td><span class="badge badge-active">' + esc(p.status) + '</span></td></tr>';
+          }).join('');
         }
         document.getElementById('totalDeuda').textContent = fmtBs(data.total_a_cobrar);
         document.getElementById('totalPagado').textContent = fmtBs(data.total_pagado);
         document.getElementById('totalPrestamos').textContent = data.prestamos.length;
+
+        // === Mostrar banner de vencimiento ===
+        const banner = document.getElementById('vencimientoBanner');
+        const proximo = data.prestamos.find(p => p.estado_vencimiento === 'proximo');
+        const manana = data.prestamos.find(p => p.estado_vencimiento === 'manana');
+        const hoy = data.prestamos.find(p => p.estado_vencimiento === 'hoy');
+        const vencido = data.prestamos.find(p => p.estado_vencimiento === 'vencido');
+        if (vencido) {
+          banner.style.display = 'block';
+          banner.style.background = '#ffebee';
+          banner.style.color = '#c62828';
+          banner.style.border = '2px solid #c62828';
+          banner.innerHTML = '🚨 <strong>¡ATENCIÓN!</strong> Tu préstamo <strong>' + esc(vencido.contract_number) + '</strong> está VENCIDO. Pága lo antes posible para evitar más recargos.';
+        } else if (hoy) {
+          banner.style.display = 'block';
+          banner.style.background = '#ffebee';
+          banner.style.color = '#c62828';
+          banner.style.border = '2px solid #c62828';
+          banner.innerHTML = '🚨 <strong>¡HOY VENCE!</strong> Tu préstamo <strong>' + esc(hoy.contract_number) + '</strong> vence HOY. Pága hoy mismo.';
+        } else if (manana) {
+          banner.style.display = 'block';
+          banner.style.background = '#fff3cd';
+          banner.style.color = '#856404';
+          banner.style.border = '2px solid #ffc107';
+          banner.innerHTML = '⚠️ <strong>Atención:</strong> Tu préstamo <strong>' + esc(manana.contract_number) + '</strong> vence MAÑANA. Prepárate para pagarlo.';
+        } else if (proximo) {
+          banner.style.display = 'block';
+          banner.style.background = '#fff3cd';
+          banner.style.color = '#856404';
+          banner.style.border = '2px solid #ffc107';
+          banner.innerHTML = '⚠️ <strong>Atención:</strong> Tu préstamo <strong>' + esc(proximo.contract_number) + '</strong> vence en ' + proximo.dias_para_vencer + ' días.';
+        }
       } catch (e) {
         body.innerHTML = '<tr><td colspan="8" class="empty-state">Error: ' + esc(e.message) + '</td></tr>';
       }

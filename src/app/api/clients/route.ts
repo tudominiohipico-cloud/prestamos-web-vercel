@@ -47,19 +47,26 @@ export async function POST(req: NextRequest) {
   if (name.length < 2) {
     return NextResponse.json({ error: "Nombre muy corto" }, { status: 422 });
   }
-  if (!cedula) {
-    return NextResponse.json({ error: "Cédula requerida (se usa como usuario del cliente)" }, { status: 422 });
-  }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "Email inválido" }, { status: 422 });
   }
 
   // Generar QR token único
   const qrToken = crypto.randomBytes(16).toString("hex");
-  // Username del cliente = cédula sin guiones ni espacios, en minúscula
-  const clienteUsername = cedula.replace(/[-\s.]/g, "").toLowerCase();
-  // Password inicial = cédula tal cual (la puede cambiar después)
-  const clientePassword = cedula;
+  // Username del cliente: si tiene cédula, usar cédula sin guiones; si no, usar nombre en minúscula sin espacios
+  let clienteUsername = "";
+  let clientePassword = "";
+  if (cedula) {
+    clienteUsername = cedula.replace(/[-\s.]/g, "").toLowerCase();
+    clientePassword = cedula;
+  } else {
+    // Sin cédula: username = nombre sin espacios en minúscula + número aleatorio corto
+    const nombreLimpio = name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 15);
+    const sufijo = Math.floor(100 + Math.random() * 900);
+    clienteUsername = `${nombreLimpio}${sufijo}`;
+    // Clave temporal = 4 dígitos aleatorios
+    clientePassword = String(Math.floor(1000 + Math.random() * 9000));
+  }
 
   try {
     // 1. Crear el usuario del cliente en tabla users

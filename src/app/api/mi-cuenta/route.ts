@@ -34,14 +34,33 @@ export async function GET(req: NextRequest) {
       saldo: Number(l.total_a_cobrar) - Number(l.total_pagado),
     }));
 
-    const totalACobrar = prestamos.reduce((s: number, p: any) => s + Number(p.total_a_cobrar), 0);
-    const totalPagado = prestamos.reduce((s: number, p: any) => s + Number(p.total_pagado), 0);
+    // Calcular días para vencimiento de cada préstamo
+    const hoy = new Date().toISOString().slice(0, 10);
+    const hoyDate = new Date(hoy + "T00:00:00");
+    const prestamosConVencimiento = prestamos.map((p: any) => {
+      let diasParaVencer = null;
+      let estadoVencimiento = "";
+      if (p.fecha_fin && p.status === "active") {
+        const finDate = new Date(p.fecha_fin + "T00:00:00");
+        const diffMs = finDate.getTime() - hoyDate.getTime();
+        diasParaVencer = Math.round(diffMs / (1000 * 60 * 60 * 24));
+        if (diasParaVencer < 0) estadoVencimiento = "vencido";
+        else if (diasParaVencer === 0) estadoVencimiento = "hoy";
+        else if (diasParaVencer === 1) estadoVencimiento = "manana";
+        else if (diasParaVencer <= 3) estadoVencimiento = "proximo";
+      }
+      return { ...p, dias_para_vencer: diasParaVencer, estado_vencimiento: estadoVencimiento };
+    });
+
+    const totalACobrar = prestamosConVencimiento.reduce((s: number, p: any) => s + Number(p.total_a_cobrar), 0);
+    const totalPagado = prestamosConVencimiento.reduce((s: number, p: any) => s + Number(p.total_pagado), 0);
 
     return NextResponse.json({
       client_name: clientRes.rows[0].name,
-      prestamos,
+      prestamos: prestamosConVencimiento,
       total_a_cobrar: totalACobrar,
       total_pagado: totalPagado,
+      hoy: hoy,
     });
   } catch (e: any) {
     console.error("[mi-cuenta] error:", e);
