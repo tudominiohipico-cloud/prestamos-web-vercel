@@ -51,6 +51,12 @@ export async function POST(req: NextRequest) {
   if (!Number.isFinite(diasPlazo) || diasPlazo < 1)
     return NextResponse.json({ error: "Días de plazo requerido (mínimo 1)" }, { status: 422 });
 
+  // Calcular fecha de fin (sumando días naturales)
+  const fechaInicioStr = new Date().toISOString().slice(0, 10);
+  const inicioDate = new Date(fechaInicioStr + "T00:00:00");
+  inicioDate.setDate(inicioDate.getDate() + diasPlazo);
+  const fechaFin = inicioDate.toISOString().slice(0, 10);
+
   try {
     // === Generar número de contrato correlativo global ===
     await query("UPDATE contract_counter SET last_number = last_number + 1 WHERE id = 1");
@@ -59,9 +65,9 @@ export async function POST(req: NextRequest) {
     const contractNumber = `PST-${numeroContrato}`;
 
     const res = await query(
-      `INSERT INTO loans (client_id, contract_number, amount, interest_rate, currency, dias_plazo, creado_por)
-       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, contract_number`,
-      [clientId, contractNumber, amount, interestRate, currency, diasPlazo, user.id]
+      `INSERT INTO loans (client_id, contract_number, amount, interest_rate, currency, dias_plazo, fecha_inicio, fecha_fin, creado_por)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, contract_number`,
+      [clientId, contractNumber, amount, interestRate, currency, diasPlazo, fechaInicioStr, fechaFin, user.id]
     );
     await logAudit({
       userId: user.id, action: "create_loan", entity: "loan",
