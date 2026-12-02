@@ -104,10 +104,11 @@ export async function GET(req: NextRequest) {
                 <th>Usuarios</th>
                 <th>Clientes</th>
                 <th>Estado</th>
+                <th>Acciones</th>
               </tr>
             </thead>
             <tbody id="housesBody">
-              <tr><td colspan="8" class="empty-state">Cargando...</td></tr>
+              <tr><td colspan="9" class="empty-state">Cargando...</td></tr>
             </tbody>
           </table>
         </div>
@@ -255,13 +256,13 @@ export async function GET(req: NextRequest) {
 
     async function loadHouses() {
       const body = document.getElementById('housesBody');
-      body.innerHTML = '<tr><td colspan="8" class="empty-state">Cargando...</td></tr>';
+      body.innerHTML = '<tr><td colspan="9" class="empty-state">Cargando...</td></tr>';
       try {
         const rows = await api('/api/admin/houses');
         if (rows.length === 0) {
-          body.innerHTML = '<tr><td colspan="8" class="empty-state">Aún no hay casas. Crea la primera con el botón "+ Nueva casa".</td></tr>';
+          body.innerHTML = '<tr><td colspan="9" class="empty-state">Aún no hay casas. Crea la primera con el botón "+ Nueva casa".</td></tr>';
         } else {
-          body.innerHTML = rows.map(h => '<tr><td>' + h.id + '</td><td>' + esc(h.name) + '</td><td>' + (h.plan === 'fixed' ? 'Cuota fija' : '% Comisión') + '</td><td>' + (h.plan === 'fixed' ? fmtBs(h.monthly_fee) : '-') + '</td><td>' + (h.plan === 'commission' ? (h.commission_pct + '%') : '-') + '</td><td>' + h.user_count + '</td><td>' + h.client_count + '</td><td><span class="' + (h.status === 'active' ? 'status-active' : 'status-inactive') + '">' + esc(h.status) + '</span></td></tr>').join('');
+          body.innerHTML = rows.map(h => '<tr><td>' + h.id + '</td><td>' + esc(h.name) + '</td><td>' + (h.plan === 'fixed' ? 'Cuota fija' : '% Comisión') + '</td><td>' + (h.plan === 'fixed' ? fmtBs(h.monthly_fee) : '-') + '</td><td>' + (h.plan === 'commission' ? (h.commission_pct + '%') : '-') + '</td><td>' + h.user_count + '</td><td>' + h.client_count + '</td><td><span class="' + (h.status === 'active' ? 'status-active' : 'status-inactive') + '">' + esc(h.status) + '</span></td><td><button class="btn btn-sm btn-danger" onclick="deleteHouse(' + h.id + ', ' + esc(JSON.stringify(h.name)) + ')">🗑️ Borrar</button></td></tr>').join('');
         }
 
         // Stats
@@ -344,6 +345,23 @@ export async function GET(req: NextRequest) {
         document.getElementById('resetAlert').style.display = 'block';
         btn.disabled = false;
         btn.innerHTML = '🗑️ Sí, borrar todo';
+      }
+    }
+
+    async function deleteHouse(houseId, houseName) {
+      if (!confirm('¿Seguro que quieres borrar la casa "' + houseName + '"?\n\nEsto borrará TODOS sus datos: clientes, préstamos, pagos, usuarios, etc.\n\nEsta acción NO se puede deshacer.')) return;
+      if (!confirm('ÚLTIMA CONFIRMACIÓN:\n\n¿Borrar definitivamente la casa "' + houseName + '" y todo su contenido?')) return;
+      try {
+        const res = await fetch('/api/admin/houses/' + houseId, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) {
+          alert('Error: ' + (data.error || 'No se pudo borrar'));
+          return;
+        }
+        alert(data.message);
+        loadHouses();
+      } catch (err) {
+        alert('Error: ' + err.message);
       }
     }
 
