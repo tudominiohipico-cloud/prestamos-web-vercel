@@ -57,6 +57,9 @@ export async function POST(req: NextRequest) {
   inicioDate.setDate(inicioDate.getDate() + diasPlazo);
   const fechaFin = inicioDate.toISOString().slice(0, 10);
 
+  // Calcular total a cobrar = amount + (amount * interest_rate / 100)
+  const totalACobrar = amount + (amount * interestRate / 100);
+
   try {
     // === Generar número de contrato correlativo global ===
     await query("UPDATE contract_counter SET last_number = last_number + 1 WHERE id = 1");
@@ -65,9 +68,9 @@ export async function POST(req: NextRequest) {
     const contractNumber = `PST-${numeroContrato}`;
 
     const res = await query(
-      `INSERT INTO loans (client_id, contract_number, amount, interest_rate, currency, dias_plazo, fecha_inicio, fecha_fin, creado_por)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, contract_number`,
-      [clientId, contractNumber, amount, interestRate, currency, diasPlazo, fechaInicioStr, fechaFin, user.id]
+      `INSERT INTO loans (client_id, contract_number, amount, interest_rate, currency, dias_plazo, fecha_inicio, fecha_fin, total_a_cobrar, creado_por)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id, contract_number`,
+      [clientId, contractNumber, amount, interestRate, currency, diasPlazo, fechaInicioStr, fechaFin, totalACobrar, user.id]
     );
     await logAudit({
       userId: user.id, action: "create_loan", entity: "loan",
