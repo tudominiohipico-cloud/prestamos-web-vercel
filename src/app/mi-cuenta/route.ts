@@ -64,7 +64,10 @@ export async function GET(req: NextRequest) {
   <div style="max-width:900px; margin:0 auto; padding:20px;">
     <div class="client-menu">
       <span>👋 Hola, ${client.name}</span>
-      <button onclick="window.doLogout()" style="background:rgba(255,255,255,0.15);color:white;border:1px solid rgba(201,161,74,0.3);padding:6px 12px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:13px;">Cerrar sesión</button>
+      <div style="display:flex; gap:10px;">
+        <a href="/cambiar-clave" style="background:rgba(201,161,74,0.2);color:#d9b96a;padding:6px 12px;border-radius:6px;font-size:13px;text-decoration:none;border:1px solid rgba(201,161,74,0.4);">🔑 Cambiar mi clave</a>
+        <button onclick="window.doLogout()" style="background:rgba(255,255,255,0.15);color:white;border:1px solid rgba(201,161,74,0.3);padding:6px 12px;border-radius:6px;cursor:pointer;font-family:inherit;font-size:13px;">Cerrar sesión</button>
+      </div>
     </div>
 
     <div class="client-header">

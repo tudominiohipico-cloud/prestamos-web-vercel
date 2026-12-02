@@ -135,6 +135,37 @@ export async function GET(req: NextRequest) {
           </div>
         </div>
       </div>
+
+      <!-- Modal para asignar clave -->
+      <div class="modal-overlay" id="passwordModal">
+        <div class="modal" style="max-width:400px;">
+          <div class="modal-header">
+            <h3>🔑 Asignar clave</h3>
+            <button class="modal-close" onclick="closePasswordModal()">&times;</button>
+          </div>
+          <div class="modal-body">
+            <div id="passwordAlert" class="alert"></div>
+            <div style="background:#f1ede4; padding:10px; border-radius:6px; margin-bottom:14px;">
+              <strong>Cliente:</strong> <span id="passwordClientName">-</span>
+            </div>
+            <form id="passwordForm">
+              <input type="hidden" id="passwordClientId">
+              <div class="field">
+                <label for="newPassword">Nueva clave del cliente *</label>
+                <input type="text" id="newPassword" required minlength="4" placeholder="Mínimo 4 caracteres">
+              </div>
+              <p style="font-size:12px;color:#888;margin-bottom:14px;">
+                El cliente usará esta clave para entrar a ver sus préstamos. Dile la clave al cliente.
+                Si el cliente quiere cambiarla después, puede hacerlo desde su cuenta.
+              </p>
+              <div class="form-actions">
+                <button type="button" class="btn btn-sm" style="background:#f1ede4" onclick="closePasswordModal()">Cancelar</button>
+                <button type="submit" class="btn btn-primary btn-sm">Guardar clave</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
     `,
     script: `
       async function loadClients() {
@@ -146,7 +177,7 @@ export async function GET(req: NextRequest) {
             body.innerHTML = '<tr><td colspan="7" class="empty-state">No hay clientes. Crea el primero.</td></tr>';
             return;
           }
-          body.innerHTML = rows.map(c => '<tr><td>' + c.id + '</td><td>' + esc(c.name) + '</td><td>' + esc(c.cedula||'-') + '</td><td>' + esc(c.phone||'-') + '</td><td>' + esc(c.email||'-') + '</td><td>' + (c.qr_token ? '<button class="btn btn-sm" style="background:#f1ede4" onclick="viewQr(' + c.id + ')">📱 Ver QR</button>' : '-') + '</td><td><a class="btn btn-sm btn-gold" href="/loans?client_id=' + c.id + '">Ver préstamos</a></td></tr>').join('');
+          body.innerHTML = rows.map(c => '<tr><td>' + c.id + '</td><td>' + esc(c.name) + '</td><td>' + esc(c.cedula||'-') + '</td><td>' + esc(c.phone||'-') + '</td><td>' + esc(c.email||'-') + '</td><td>' + (c.qr_token ? '<button class="btn btn-sm" style="background:#f1ede4" onclick="viewQr(' + c.id + ')">📱 Ver QR</button>' : '-') + '</td><td><button class="btn btn-sm" style="background:#f1ede4" onclick="openPasswordModal(' + c.id + ', ' + esc(JSON.stringify(c.name)) + ')">🔑 Asignar clave</button> <a class="btn btn-sm btn-gold" href="/loans?client_id=' + c.id + '">Ver préstamos</a></td></tr>').join('');
         } catch (e) {
           body.innerHTML = '<tr><td colspan="7" class="empty-state">Error: ' + esc(e.message) + '</td></tr>';
         }
@@ -172,6 +203,34 @@ export async function GET(req: NextRequest) {
         }
       }
       function closeQrModal() { document.getElementById('qrModal').classList.remove('show'); }
+
+      // === Asignar clave ===
+      function openPasswordModal(clientId, clientName) {
+        document.getElementById('passwordClientId').value = clientId;
+        document.getElementById('passwordClientName').textContent = clientName;
+        document.getElementById('newPassword').value = '';
+        document.getElementById('passwordAlert').style.display = 'none';
+        document.getElementById('passwordModal').classList.add('show');
+      }
+      function closePasswordModal() { document.getElementById('passwordModal').classList.remove('show'); }
+      document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const clientId = document.getElementById('passwordClientId').value;
+        const password = document.getElementById('newPassword').value;
+        try {
+          const res = await fetch('/api/clients/' + clientId + '/set-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password: password }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Error');
+          closePasswordModal();
+          showAlert('Clave actualizada correctamente', 'success');
+        } catch (err) {
+          showAlert('passwordAlert', err.message);
+        }
+      });
 
       document.getElementById('clientForm').addEventListener('submit', async (e) => {
         e.preventDefault();
