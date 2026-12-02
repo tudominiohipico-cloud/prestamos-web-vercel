@@ -266,8 +266,8 @@ export async function GET(req: NextRequest) {
             var planLabel = h.plan === 'fixed' ? 'Cuota fija' : '% Comisión';
             var planValue = h.plan === 'fixed' ? fmtBs(h.monthly_fee) : (h.plan === 'commission' ? (h.commission_pct + '%') : '-');
             var statusClass = h.status === 'active' ? 'status-active' : 'status-inactive';
-            var safeName = esc(h.name).replace(/'/g, '&#39;');
-            return '<tr><td>' + h.id + '</td><td>' + esc(h.name) + '</td><td>' + planLabel + '</td><td>' + (h.plan === 'fixed' ? fmtBs(h.monthly_fee) : '-') + '</td><td>' + (h.plan === 'commission' ? (h.commission_pct + '%') : '-') + '</td><td>' + h.user_count + '</td><td>' + h.client_count + '</td><td><span class="' + statusClass + '">' + esc(h.status) + '</span></td><td><button class="btn btn-sm btn-danger" onclick="deleteHouse(' + h.id + ', ' + safeName + ')">🗑️ Borrar</button></td></tr>';
+            var safeName = h.name.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            return '<tr><td>' + h.id + '</td><td>' + esc(h.name) + '</td><td>' + planLabel + '</td><td>' + (h.plan === 'fixed' ? fmtBs(h.monthly_fee) : '-') + '</td><td>' + (h.plan === 'commission' ? (h.commission_pct + '%') : '-') + '</td><td>' + h.user_count + '</td><td>' + h.client_count + '</td><td><span class="' + statusClass + '">' + esc(h.status) + '</span></td><td><button class="btn btn-sm btn-danger" onclick="deleteHouse(' + h.id + ', &quot;' + safeName + '&quot;)">🗑️ Borrar</button></td></tr>';
           }).join('');
         }
 
