@@ -82,21 +82,21 @@ export async function DELETE(req: NextRequest, { params }: { params: Promise<{ i
       await query("DELETE FROM motorizados WHERE user_id = ANY($1::int[])", [userIds]);
     }
     // capital_transactions
-    await query("DELETE FROM capital_transactions WHERE house_id = $1", [houseId]);
-    // expenses
-    await query("DELETE FROM expenses WHERE house_id = $1", [houseId]);
+    try { await query("DELETE FROM capital_transactions WHERE house_id = $1", [houseId]); } catch {}
+    // expenses (puede no tener house_id)
+    try { await query("DELETE FROM expenses WHERE house_id = $1", [houseId]); } catch {}
     // clients (incluye borrar sus QR tokens)
-    await query("DELETE FROM clients WHERE house_id = $1", [houseId]);
+    try { await query("DELETE FROM clients WHERE house_id = $1", [houseId]); } catch {}
     // users de esa casa (dueños, admins, cobradores, clientes)
-    await query("DELETE FROM users WHERE house_id = $1", [houseId]);
+    try { await query("DELETE FROM users WHERE house_id = $1", [houseId]); } catch {}
     // También borrar los users que eran clientes (por si no tenían house_id)
     if (clientUserIds.length > 0) {
       await query("DELETE FROM users WHERE id = ANY($1::int[])", [clientUserIds]);
     }
     // house_config
-    await query("DELETE FROM house_config WHERE house_id = $1", [houseId]);
+    try { await query("DELETE FROM house_config WHERE house_id = $1", [houseId]); } catch {}
     // notifications de esa casa
-    await query("DELETE FROM notifications WHERE house_id = $1", [houseId]);
+    try { await query("DELETE FROM notifications WHERE house_id = $1", [houseId]); } catch {}
     // Finalmente, borrar la casa
     await query("DELETE FROM houses WHERE id = $1", [houseId]);
 
