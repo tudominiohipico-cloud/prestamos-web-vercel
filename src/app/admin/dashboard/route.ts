@@ -267,7 +267,7 @@ export async function GET(req: NextRequest) {
             var planValue = h.plan === 'fixed' ? fmtBs(h.monthly_fee) : (h.plan === 'commission' ? (h.commission_pct + '%') : '-');
             var statusClass = h.status === 'active' ? 'status-active' : 'status-inactive';
             var safeName = esc(h.name).replace(/'/g, '&#39;');
-            return '<tr><td>' + h.id + '</td><td>' + esc(h.name) + '</td><td>' + planLabel + '</td><td>' + (h.plan === 'fixed' ? fmtBs(h.monthly_fee) : '-') + '</td><td>' + (h.plan === 'commission' ? (h.commission_pct + '%') : '-') + '</td><td>' + h.user_count + '</td><td>' + h.client_count + '</td><td><span class="' + statusClass + '">' + esc(h.status) + '</span></td><td><button class="btn btn-sm btn-danger" onclick="deleteHouse(' + h.id + ', \'' + safeName + '\')">🗑️ Borrar</button></td></tr>';
+            return '<tr><td>' + h.id + '</td><td>' + esc(h.name) + '</td><td>' + planLabel + '</td><td>' + (h.plan === 'fixed' ? fmtBs(h.monthly_fee) : '-') + '</td><td>' + (h.plan === 'commission' ? (h.commission_pct + '%') : '-') + '</td><td>' + h.user_count + '</td><td>' + h.client_count + '</td><td><span class="' + statusClass + '">' + esc(h.status) + '</span></td><td><button class="btn btn-sm btn-danger" onclick="deleteHouse(' + h.id + ', ' + safeName + ')">🗑️ Borrar</button></td></tr>';
           }).join('');
         }
 
@@ -355,11 +355,11 @@ export async function GET(req: NextRequest) {
     }
 
     async function deleteHouse(houseId, houseName) {
-      if (!confirm('¿Seguro que quieres borrar la casa "' + houseName + '"?\n\nEsto borrará TODOS sus datos: clientes, préstamos, pagos, usuarios, etc.\n\nEsta acción NO se puede deshacer.')) return;
-      if (!confirm('ÚLTIMA CONFIRMACIÓN:\n\n¿Borrar definitivamente la casa "' + houseName + '" y todo su contenido?')) return;
+      if (!confirm('¿Seguro que quieres borrar la casa ' + houseName + '?\\n\\nEsto borrara TODOS sus datos: clientes, prestamos, pagos, usuarios, etc.\\n\\nEsta accion NO se puede deshacer.')) return;
+      if (!confirm('ULTIMA CONFIRMACION:\\n\\n¿Borrar definitivamente la casa ' + houseName + ' y todo su contenido?')) return;
       try {
-        const res = await fetch('/api/admin/houses/' + houseId, { method: 'DELETE' });
-        const data = await res.json();
+        var res = await fetch('/api/admin/houses/' + houseId, { method: 'DELETE' });
+        var data = await res.json();
         if (!res.ok) {
           alert('Error: ' + (data.error || 'No se pudo borrar'));
           return;
