@@ -100,6 +100,15 @@ export async function GET(req: NextRequest) {
                 </div>
               </div>
 
+              <h4 style="margin:20px 0 10px;color:#0b2545;font-size:14px;border-bottom:1px solid #e3dccc;padding-bottom:6px;">Acceso del cliente</h4>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="clave">Clave del cliente (opcional)</label>
+                  <input type="text" id="clave" placeholder="Mínimo 4 caracteres. Si lo dejas vacío, se genera una automática.">
+                  <p style="font-size:11px;color:#888;margin-top:4px;">El cliente usa esta clave para entrar a ver sus préstamos. Su usuario será su cédula (si la tiene) o un nombre automático.</p>
+                </div>
+              </div>
+
               <div class="form-actions">
                 <button type="button" class="btn btn-sm" style="background:#f1ede4" onclick="closeModal()">Cancelar</button>
                 <button type="submit" class="btn btn-primary btn-sm">Guardar cliente</button>
@@ -143,7 +152,7 @@ export async function GET(req: NextRequest) {
         }
       }
       function openModal() {
-        ['name','cedula','phone','email','direccion','ref_personal_nombre','ref_personal_tel','ref_familiar_nombre','ref_familiar_tel','lugar_trabajo','ingreso_mensual'].forEach(f => document.getElementById(f).value = f === 'ingreso_mensual' ? '0' : '');
+        ['name','cedula','phone','email','direccion','ref_personal_nombre','ref_personal_tel','ref_familiar_nombre','ref_familiar_tel','lugar_trabajo','ingreso_mensual','clave'].forEach(f => document.getElementById(f).value = f === 'ingreso_mensual' ? '0' : '');
         document.getElementById('modal').classList.add('show');
         document.getElementById('name').focus();
       }
@@ -178,12 +187,13 @@ export async function GET(req: NextRequest) {
           ref_familiar_tel: document.getElementById('ref_familiar_tel').value.trim(),
           lugar_trabajo: document.getElementById('lugar_trabajo').value.trim(),
           ingreso_mensual: Number(document.getElementById('ingreso_mensual').value),
+          clave: document.getElementById('clave').value.trim(),
         };
         if (!data.name) { showAlert('modalAlert', 'Ingresa el nombre'); return; }
         try {
-          await api('/api/clients', 'POST', data);
+          const r = await api('/api/clients', 'POST', data);
           closeModal();
-          showAlert('Cliente creado correctamente (con QR único)', 'success');
+          showAlert('Cliente creado. Usuario: ' + r.cliente_username + ' | Clave: ' + r.cliente_password_inicial, 'success');
           loadClients();
         } catch (err) { showAlert('modalAlert', err.message); }
       });

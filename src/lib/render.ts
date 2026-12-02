@@ -7,7 +7,8 @@ const ITEMS = [
   ["dashboard", "📊", "Dashboard"],
   ["gota-gota", "💧", "Gota a Gota"],
   ["clients", "👥", "Clientes"],
-  ["loans", "💵", "Préstamos"],
+  ["prestamos", "💵", "Préstamos"],
+  ["loans", "📝", "Nuevo Préstamo"],
   ["payments", "🧾", "Pagos"],
   ["motorizados", "🏍", "Motorizados"],
   ["ruta-diaria", "📍", "Ruta Diaria"],
@@ -20,9 +21,9 @@ const ITEMS = [
 ];
 
 const ROLE_PERMS: Record<string, string[]> = {
-  owner: ["dashboard","gota-gota","clients","loans","payments","motorizados","ruta-diaria","capital","notificaciones","collaterals","expenses","users","audit"],
-  admin: ["dashboard","gota-gota","clients","loans","payments","motorizados","ruta-diaria","capital","notificaciones","collaterals","expenses"],
-  collector: ["dashboard","clients","loans","payments","ruta-diaria","notificaciones"],
+  owner: ["dashboard","gota-gota","clients","prestamos","loans","payments","motorizados","ruta-diaria","capital","notificaciones","collaterals","expenses","users","audit"],
+  admin: ["dashboard","gota-gota","clients","prestamos","loans","payments","motorizados","ruta-diaria","capital","notificaciones","collaterals","expenses"],
+  collector: ["dashboard","clients","prestamos","loans","payments","ruta-diaria","notificaciones"],
 };
 const ROLE_LABEL: Record<string, string> = {
   owner: "Dueño", admin: "Administrador", collector: "Cobrador",

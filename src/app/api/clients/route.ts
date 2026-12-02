@@ -53,18 +53,24 @@ export async function POST(req: NextRequest) {
 
   // Generar QR token único
   const qrToken = crypto.randomBytes(16).toString("hex");
-  // Username del cliente: si tiene cédula, usar cédula sin guiones; si no, usar nombre en minúscula sin espacios
+
+  // === Usuario y clave del cliente ===
+  // Username: si tiene cédula, usar cédula sin guiones; si no, usar nombre + sufijo
+  // Clave: la que ponga el dueño en el formulario; si no pone nada, generar una de 4 dígitos
   let clienteUsername = "";
   let clientePassword = "";
   if (cedula) {
     clienteUsername = cedula.replace(/[-\s.]/g, "").toLowerCase();
-    clientePassword = cedula;
   } else {
-    // Sin cédula: username = nombre sin espacios en minúscula + número aleatorio corto
     const nombreLimpio = name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 15);
     const sufijo = Math.floor(100 + Math.random() * 900);
     clienteUsername = `${nombreLimpio}${sufijo}`;
-    // Clave temporal = 4 dígitos aleatorios
+  }
+  // Clave: si el dueño puso una en el formulario, usarla; si no, generar 4 dígitos
+  const claveFormulario = sanitize(body.clave || "").trim();
+  if (claveFormulario.length >= 4) {
+    clientePassword = claveFormulario;
+  } else {
     clientePassword = String(Math.floor(1000 + Math.random() * 9000));
   }
 
@@ -113,7 +119,7 @@ export async function POST(req: NextRequest) {
       ...res.rows[0],
       cliente_username: clienteUsername,
       cliente_password_inicial: clientePassword,
-      message: `Cliente creado. Su usuario es "${clienteUsername}" y su clave inicial es su cédula (${clientePassword}). Debe cambiarla al entrar.`,
+      message: `Cliente creado. Su usuario es "${clienteUsername}" y su clave es "${clientePassword}". Dile al cliente que puede cambiarla al entrar.`,
     });
   } catch (e: any) {
     return NextResponse.json({ error: "Error del servidor: " + e.message }, { status: 500 });
