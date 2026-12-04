@@ -14,9 +14,9 @@ import { logAudit } from "@/lib/audit";
 export async function POST(req: NextRequest) {
   const ip = getIp(req);
 
-  if (!checkRateLimit(ip, 5, 15 * 60 * 1000)) {
+  if (!checkRateLimit(ip, 50, 5 * 60 * 1000)) {
     return NextResponse.json(
-      { error: "Demasiados intentos. Intenta en 15 minutos." },
+      { error: "Demasiados intentos. Intenta en 5 minutos." },
       { status: 429 }
     );
   }
