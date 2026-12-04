@@ -60,6 +60,10 @@ export function renderPage(opts: {
   if (!user) {
     return NextResponse.redirect(new URL("/", opts.req.url));
   }
+  // Los clientes NO pueden ver páginas del panel, solo /mi-cuenta
+  if (user.role === "client") {
+    return NextResponse.redirect(new URL("/mi-cuenta", opts.req.url));
+  }
   const allowedRoles = opts.allowedRoles || ROLE_PERMS[user.role] || [];
   if (!allowedRoles.includes(opts.activeKey) && opts.allowedRoles) {
     // Si la página requiere roles específicos y el usuario no los tiene

@@ -24,18 +24,27 @@ export async function GET(req: NextRequest) {
   }
   const client = clientRes.rows[0];
 
-  // Generar QR del cliente
-  const host = req.headers.get("host") || "prestamos-web-eight.vercel.app";
-  const protocol = host.startsWith("localhost") ? "http" : "https";
-  const qrUrl = `${protocol}://${host}/cobrar-qr?token=${client.qr_token}`;
+  // Verificar si el cliente tiene préstamos gota a gota (para mostrar o no el QR)
+  const gotaRes = await query(
+    "SELECT COUNT(*)::int as n FROM loans WHERE client_id = $1 AND tipo = 'gota' AND status = 'active'",
+    [client.id]
+  );
+  const tieneGota = gotaRes.rows[0].n > 0;
+
+  // Generar QR del cliente (solo si tiene gota a gota)
   let qrImage = "";
-  try {
-    qrImage = await QRCode.toDataURL(qrUrl, {
-      width: 250, margin: 2,
-      color: { dark: "#0b2545", light: "#ffffff" },
-    });
-  } catch (e) {
-    console.error("[mi-cuenta] QR error:", e);
+  if (tieneGota && client.qr_token) {
+    const host = req.headers.get("host") || "prestamos-web-eight.vercel.app";
+    const protocol = host.startsWith("localhost") ? "http" : "https";
+    const qrUrl = `${protocol}://${host}/cobrar-qr?token=${client.qr_token}`;
+    try {
+      qrImage = await QRCode.toDataURL(qrUrl, {
+        width: 250, margin: 2,
+        color: { dark: "#0b2545", light: "#ffffff" },
+      });
+    } catch (e) {
+      console.error("[mi-cuenta] QR error:", e);
+    }
   }
 
   const css = fs.readFileSync(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
@@ -72,7 +81,7 @@ export async function GET(req: NextRequest) {
 
     <div class="client-header">
       <h1>📋 Mi cuenta</h1>
-      <p>Aquí ves tus préstamos, cuánto debes y tu QR para pagar</p>
+      <p>Aquí ves tus préstamos${tieneGota ? ', cuánto debes y tu QR para pagar' : ' y cuánto debes'}</p>
     </div>
 
     <div id="vencimientoBanner" style="display:none; padding:16px; border-radius:8px; margin-bottom:20px; font-weight:600;"></div>
@@ -115,16 +124,16 @@ export async function GET(req: NextRequest) {
       </div>
     </div>
 
-    <div class="qr-card">
+    <div class="qr-card" ${qrImage ? '' : 'style="display:none;"'}>
       <h3 style="color:#0b2545;margin-bottom:10px;">📱 Tu QR para pagar</h3>
-      <img src="${qrImage}" alt="Tu QR">
+      ${qrImage ? `<img src="${qrImage}" alt="Tu QR">` : ''}
       <p style="font-size:13px;color:#5c5c5c;margin-top:12px;">
         Muestra este QR al motorizado cuando te venga a cobrar.<br>
         También puedes hacerle una foto (screenshot) y guardarla en tu celular.
       </p>
       <p style="font-size:11px;color:#888;margin-top:8px;font-family:monospace;">
-        Tu usuario: <strong>${client.cedula}</strong> · Tu clave inicial: <strong>${client.cedula}</strong><br>
-        (Te recomendamos cambiarla después)
+        Tu usuario: <strong>${client.cedula || user.username}</strong><br>
+        (Te recomendamos cambiar tu clave después)
       </p>
     </div>
   </div>
