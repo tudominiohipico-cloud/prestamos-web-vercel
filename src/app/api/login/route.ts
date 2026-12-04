@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import {
   verifyPassword, signToken, checkRateLimit, getIp, ensureDefaultUsers,
-  setAuthCookie, sanitize,
+  setAuthCookie, sanitize, resetRateLimit,
 } from "@/lib/auth";
 import {
   signAdminToken, setAdminCookie, ensureSuperAdmin,
@@ -55,6 +55,7 @@ export async function POST(req: NextRequest) {
           house_id: admin.house_id,
         });
         await logAudit({ userId: admin.id, action: "login_success", entity: "admin_user", ip });
+        resetRateLimit(ip);
         const res2 = NextResponse.json({
           user: {
             id: admin.id,
@@ -95,6 +96,7 @@ export async function POST(req: NextRequest) {
     }
     const token = signToken({ id: user.id, username: user.username, role: user.role });
     await logAudit({ userId: user.id, action: "login_success", entity: "user", ip });
+    resetRateLimit(ip);
 
     // Decidir redirect según el rol
     let redirect = "/dashboard";

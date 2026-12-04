@@ -77,7 +77,7 @@ export function clearAuthCookie(res: NextResponse): NextResponse {
 // En Vercel serverless esto es por instancia; para producción usar Upstash Redis
 const attempts: Record<string, { count: number; resetAt: number }> = {};
 
-export function checkRateLimit(ip: string, max = 5, windowMs = 15 * 60 * 1000): boolean {
+export function checkRateLimit(ip: string, max = 20, windowMs = 5 * 60 * 1000): boolean {
   const now = Date.now();
   const rec = attempts[ip];
   if (!rec || now > rec.resetAt) {
@@ -87,6 +87,11 @@ export function checkRateLimit(ip: string, max = 5, windowMs = 15 * 60 * 1000): 
   if (rec.count >= max) return false;
   rec.count++;
   return true;
+}
+
+// Reiniciar el contador de intentos de una IP (llamar después de un login exitoso)
+export function resetRateLimit(ip: string): void {
+  delete attempts[ip];
 }
 
 // ===== Inicializar usuario por defecto si no existe =====
