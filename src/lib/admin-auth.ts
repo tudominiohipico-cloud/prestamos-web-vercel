@@ -74,7 +74,7 @@ export function clearAdminCookie(res: NextResponse): NextResponse {
 // ===== Rate limit simple en memoria (por IP) =====
 const attempts: Record<string, { count: number; resetAt: number }> = {};
 
-export function checkRateLimit(ip: string, max = 5, windowMs = 15 * 60 * 1000): boolean {
+export function checkRateLimit(ip: string, max = 20, windowMs = 5 * 60 * 1000): boolean {
   const now = Date.now();
   const rec = attempts[ip];
   if (!rec || now > rec.resetAt) {
