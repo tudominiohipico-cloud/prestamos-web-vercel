@@ -103,9 +103,14 @@ export async function GET(req: NextRequest) {
               <h4 style="margin:20px 0 10px;color:#0b2545;font-size:14px;border-bottom:1px solid #e3dccc;padding-bottom:6px;">Acceso del cliente</h4>
               <div class="form-grid">
                 <div class="field">
-                  <label for="clave">Clave del cliente (opcional)</label>
+                  <label for="cliente_username">Usuario del cliente</label>
+                  <input type="text" id="cliente_username" placeholder="Ej: grem (lo que el cliente usará para entrar)">
+                  <p style="font-size:11px;color:#888;margin-top:4px;">Si lo dejas vacío, se usa la cédula. Sin espacios, en minúscula.</p>
+                </div>
+                <div class="field">
+                  <label for="clave">Clave del cliente</label>
                   <input type="text" id="clave" placeholder="Mínimo 4 caracteres. Si lo dejas vacío, se genera una automática.">
-                  <p style="font-size:11px;color:#888;margin-top:4px;">El cliente usa esta clave para entrar a ver sus préstamos. Su usuario será su cédula (si la tiene) o un nombre automático.</p>
+                  <p style="font-size:11px;color:#888;margin-top:4px;">El cliente puede cambiarla después desde su cuenta.</p>
                 </div>
               </div>
 
@@ -183,7 +188,7 @@ export async function GET(req: NextRequest) {
         }
       }
       function openModal() {
-        ['name','cedula','phone','email','direccion','ref_personal_nombre','ref_personal_tel','ref_familiar_nombre','ref_familiar_tel','lugar_trabajo','ingreso_mensual','clave'].forEach(f => document.getElementById(f).value = f === 'ingreso_mensual' ? '0' : '');
+        ['name','cedula','phone','email','direccion','ref_personal_nombre','ref_personal_tel','ref_familiar_nombre','ref_familiar_tel','lugar_trabajo','ingreso_mensual','clave','cliente_username'].forEach(f => document.getElementById(f).value = f === 'ingreso_mensual' ? '0' : '');
         document.getElementById('modal').classList.add('show');
         document.getElementById('name').focus();
       }
@@ -246,6 +251,7 @@ export async function GET(req: NextRequest) {
           ref_familiar_tel: document.getElementById('ref_familiar_tel').value.trim(),
           lugar_trabajo: document.getElementById('lugar_trabajo').value.trim(),
           ingreso_mensual: Number(document.getElementById('ingreso_mensual').value),
+          cliente_username: document.getElementById('cliente_username').value.trim(),
           clave: document.getElementById('clave').value.trim(),
         };
         if (!data.name) { showAlert('modalAlert', 'Ingresa el nombre'); return; }

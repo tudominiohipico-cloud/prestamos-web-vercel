@@ -55,18 +55,25 @@ export async function POST(req: NextRequest) {
   const qrToken = crypto.randomBytes(16).toString("hex");
 
   // === Usuario y clave del cliente ===
-  // Username: si tiene cédula, usar cédula sin guiones; si no, usar nombre + sufijo
+  // Username: el que ponga el dueño en el formulario
+  // Si no pone nada, usar cédula sin guiones; si tampoco tiene cédula, generar uno con nombre+sufijo
   // Clave: la que ponga el dueño en el formulario; si no pone nada, generar una de 4 dígitos
   let clienteUsername = "";
   let clientePassword = "";
-  if (cedula) {
+
+  // Username
+  const usernameFormulario = sanitize(body.cliente_username || "").trim().toLowerCase().slice(0, 50);
+  if (usernameFormulario) {
+    clienteUsername = usernameFormulario;
+  } else if (cedula) {
     clienteUsername = cedula.replace(/[-\s.]/g, "").toLowerCase();
   } else {
     const nombreLimpio = name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 15);
     const sufijo = Math.floor(100 + Math.random() * 900);
     clienteUsername = `${nombreLimpio}${sufijo}`;
   }
-  // Clave: si el dueño puso una en el formulario, usarla; si no, generar 4 dígitos
+
+  // Clave
   const claveFormulario = sanitize(body.clave || "").trim();
   if (claveFormulario.length >= 4) {
     clientePassword = claveFormulario;
